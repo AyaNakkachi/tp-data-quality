@@ -1,0 +1,69 @@
+# Soda Core - monitoring de la couche Gold sur 6 dimensions.
+# Le prefixe [Dimension] dans le nom sert a regrouper les resultats dans le rapport.
+checks for gold_ventes:
+  # ---- VOLUME ----
+  - row_count > 0:
+      name: "[Volume] La table gold_ventes n'est pas vide"
+  - row_count >= 1000:
+      name: "[Volume] Au moins 1000 ventes disponibles"
+
+  # ---- FRAÎCHEUR ----
+  - freshness(ingested_at) < 7d:
+      name: "[Fraîcheur] Donnees Gold rafraichies depuis moins de 7 jours"
+
+  # ---- COMPLÉTUDE ----
+  - missing_count(vente_id) = 0:
+      name: "[Complétude] Aucun vente_id manquant"
+  - missing_count(client_id) = 0:
+      name: "[Complétude] Aucun client_id manquant"
+  - missing_count(date_vente) = 0:
+      name: "[Complétude] Aucune date_vente manquante"
+  - missing_count(produit) = 0:
+      name: "[Complétude] Aucun produit manquant"
+  - missing_count(categorie) = 0:
+      name: "[Complétude] Aucune categorie manquante"
+  - missing_count(montant) = 0:
+      name: "[Complétude] Aucun montant manquant"
+
+  # ---- UNICITÉ ----
+  - duplicate_count(vente_id) = 0:
+      name: "[Unicité] Aucun doublon sur vente_id"
+
+  # ---- VALIDITÉ ----
+  - invalid_count(montant) = 0:
+      valid min: 0.01
+      name: "[Validité] Tous les montants sont strictement positifs"
+  - invalid_count(quantite) = 0:
+      valid min: 1
+      name: "[Validité] Toutes les quantites sont >= 1"
+  - invalid_count(categorie) = 0:
+      valid values: [Informatique, Mobilier, Vetements, Alimentation, Sport]
+      name: "[Validité] Categories dans le referentiel"
+  - invalid_count(statut_paiement) = 0:
+      valid values: [PAYE, EN_ATTENTE, REMBOURSE]
+      name: "[Validité] Statuts de paiement valides"
+  - failed rows:
+      name: "[Validité] montant = quantite x prix_unitaire"
+      fail query: |
+        SELECT vente_id FROM gold.gold_ventes
+        WHERE ABS(montant - quantite * prix_unitaire) > 0.01
+
+  # ---- SCHÉMA ----
+  - schema:
+      name: "[Schéma] Colonnes obligatoires et types conformes"
+      fail:
+        when required column missing:
+          [vente_id, date_vente, client_id, categorie, quantite, prix_unitaire, montant, statut_paiement, ingested_at]
+        when wrong column type:
+          vente_id: integer
+          montant: numeric
+          quantite: integer
+
+checks for gold_kpi_categorie_mois:
+  - row_count > 0:
+      name: "[Volume] La table KPI n'est pas vide"
+  - missing_count(ca_total) = 0:
+      name: "[Complétude] ca_total renseigne dans les KPI"
+  - invalid_count(ca_total) = 0:
+      valid min: 0
+      name: "[Validité] ca_total >= 0 dans les KPI"

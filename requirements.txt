@@ -1,0 +1,9 @@
+great-expectations>=1.0
+dbt-postgres>=1.10
+soda-core-postgres>=3.3
+psycopg2-binary
+pandas
+numpy
+sqlalchemy
+matplotlib
+setuptools

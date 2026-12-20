@@ -1,0 +1,8 @@
+data_source retail_pg:
+  type: postgres
+  host: ${PG_HOST}
+  port: ${PG_PORT}
+  username: ${PG_USER}
+  password: ${PG_PASSWORD}
+  database: ${PG_DB}
+  schema: gold

@@ -1,0 +1,44 @@
+name: Data Quality Monitoring (GE + dbt + Soda)
+on:
+  schedule:
+    - cron: "0 */6 * * *"      # toutes les 6 heures
+  workflow_dispatch:           # lancement manuel
+
+jobs:
+  data-quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dq
+          POSTGRES_PASSWORD: dq
+          POSTGRES_DB: dq_retail
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dq" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_HOST: localhost
+      PG_PORT: "5432"
+      PG_DB: dq_retail
+      PG_USER: dq
+      PG_PASSWORD: dq
+      DQ_ALERT_WEBHOOK_URL: ${{ secrets.DQ_ALERT_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/01_generate_data.py
+      - name: Pipeline complet (GE -> dbt run -> dbt test -> Soda -> routage)
+        run: python run_pipeline.py --data clean
+      - name: Archiver les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dq-reports
+          path: |
+            reports/
+            exports/
+            logs/

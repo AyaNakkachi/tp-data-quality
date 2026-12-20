@@ -1,0 +1,9 @@
+.venv/
+.env
+data/raw/
+logs/
+reports/
+exports/
+dbt_retail/target/
+dbt_retail/logs/
+__pycache__/

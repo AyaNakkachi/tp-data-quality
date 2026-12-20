@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: stg_ventes
+    description: "Silver - ventes typees et dedoublonnees"
+    columns:
+      - name: vente_id
+        data_tests: [unique, not_null]
+      - name: client_id
+        data_tests: [not_null]
+
+  - name: gold_ventes
+    description: "Gold - table de faits des ventes"
+    columns:
+      - name: vente_id
+        data_tests: [unique, not_null]
+      - name: date_vente
+        data_tests: [not_null]
+      - name: client_id
+        data_tests: [not_null]
+      - name: montant
+        data_tests: [not_null]
+      - name: quantite
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+      - name: categorie
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Informatique', 'Mobilier', 'Vetements', 'Alimentation', 'Sport']
+      - name: pays
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Maroc', 'France', 'Espagne', 'Allemagne']
+      - name: statut_paiement
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['PAYE', 'EN_ATTENTE', 'REMBOURSE']
+
+  - name: gold_kpi_categorie_mois
+    description: "Gold - KPI par categorie et mois"
+    columns:
+      - name: categorie
+        data_tests: [not_null]
+      - name: ca_total
+        data_tests: [not_null]
